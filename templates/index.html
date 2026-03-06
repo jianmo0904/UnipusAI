@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>U校园AI配置管理</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background-color: white;
+            padding: 40px;
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 28px;
+            font-weight: 700;
+        }
+        .form-group {
+            margin-bottom: 24px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #444;
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        input[type="text"], input[type="password"], input[type="number"], select, textarea {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 15px;
+            transition: all 0.3s ease;
+        }
+        input[type="text"]:focus, input[type="password"]:focus, input[type="number"]:focus, select:focus, textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        textarea {
+            height: 120px;
+            resize: vertical;
+        }
+        .btn {
+            display: inline-block;
+            padding: 12px 24px;
+            background-color: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 15px;
+            font-weight: 600;
+            margin-right: 12px;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            text-align: center;
+        }
+        .btn:hover {
+            background-color: #5a6fd8;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+        .btn-danger {
+            background-color: #f44336;
+        }
+        .btn-danger:hover {
+            background-color: #da190b;
+            box-shadow: 0 4px 12px rgba(244, 67, 54, 0.3);
+        }
+        .btn-secondary {
+            background-color: #6c757d;
+        }
+        .btn-secondary:hover {
+            background-color: #5a6268;
+            box-shadow: 0 4px 12px rgba(108, 117, 125, 0.3);
+        }
+        .flash {
+            padding: 16px;
+            margin-bottom: 24px;
+            border-radius: 8px;
+            animation: slideIn 0.3s ease-in-out;
+        }
+        @keyframes slideIn {
+            from { transform: translateX(-100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .flash.success {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .flash.info {
+            background-color: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        .flash.error {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .status {
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .status.running {
+            background-color: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .status.stopped {
+            background-color: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .form-row {
+            display: flex;
+            gap: 16px;
+        }
+        .form-row .form-group {
+            flex: 1;
+        }
+        @media (max-width: 768px) {
+            .form-row {
+                flex-direction: column;
+            }
+            .container {
+                padding: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>U校园AI配置管理</h1>
+        
+        <!-- 状态显示 -->
+        <div style="text-align: right; margin-bottom: 24px;">
+            <span class="status {{ 'running' if is_running else 'stopped' }}">
+                {{ '运行中' if is_running else '已停止' }}
+            </span>
+        </div>
+        
+        <!-- 消息提示 -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                {% for category, message in messages %}
+                    <div class="flash {{ category }}">{{ message }}</div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+        
+        <!-- 验证码验证提示 -->
+        {% if verification_required %}
+            <div class="flash info" style="border-left: 4px solid #ff9800;">
+                <h3 style="margin-top: 0; color: #e65100;">🔐 需要验证码验证</h3>
+                <p>请在浏览器中完成验证码验证，或直接在下方输入验证码。</p>
+                <form action="/verify" method="post" style="margin-top: 16px;">
+                    <div class="form-group">
+                        <label for="verification_code">验证码</label>
+                        <input type="text" id="verification_code" name="verification_code" placeholder="输入验证码（留空则直接确认）" style="margin-bottom: 12px;">
+                    </div>
+                    <button type="submit" class="btn" style="background-color: #ff9800;">确认验证</button>
+                </form>
+            </div>
+        {% endif %}
+        
+        <!-- 配置表单 -->
+        <form action="/update_config" method="post">
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="username">用户名</label>
+                    <input type="text" id="username" name="username" value="{{ config.username }}" required>
+                </div>
+                <div class="form-group">
+                    <label for="password">密码</label>
+                    <input type="password" id="password" name="password" value="{{ config.password }}" required>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="api_key">API Key</label>
+                <input type="text" id="api_key" name="api_key" value="{{ config.api_key }}" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="url">登录URL</label>
+                <input type="text" id="url" name="url" value="{{ config.url }}" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="target_course">目标课程</label>
+                <input type="text" id="target_course" name="target_course" value="{{ config.target_course }}" required>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="learning_strategy">学习策略</label>
+                    <select id="learning_strategy" name="learning_strategy">
+                        <option value="learn_all" {{ 'selected' if config.learning_strategy == 'learn_all' else '' }}>学习所有课程</option>
+                        <option value="learn_all_compulsory_course" {{ 'selected' if config.learning_strategy == 'learn_all_compulsory_course' else '' }}>只学习必修课</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="timeout">超时时间（秒）</label>
+                    <input type="number" id="timeout" name="timeout" value="{{ config.timeout }}" min="1" max="60" required>
+                </div>
+            </div>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="max_tokens">最大 tokens</label>
+                    <input type="number" id="max_tokens" name="max_tokens" value="{{ config.max_tokens }}" min="500" max="10000" required>
+                </div>
+                <div class="form-group">
+                    <label for="temperature">温度参数</label>
+                    <input type="number" id="temperature" name="temperature" value="{{ config.temperature }}" step="0.1" min="0" max="1" required>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="token_full">Token Full</label>
+                <textarea id="token_full" name="token_full">{{ config.token_full }}</textarea>
+            </div>
+            
+            <div style="margin-top: 30px; display: flex; gap: 12px;">
+                <button type="submit" class="btn" style="flex: 1;">保存配置</button>
+                <a href="/logs" class="btn btn-secondary" style="flex: 1;">查看日志</a>
+            </div>
+        </form>
+        
+        <!-- 控制按钮 -->
+        <div style="margin-top: 40px; text-align: center;">
+            {% if not is_running %}
+                <a href="/start" class="btn" style="min-width: 200px;">启动程序</a>
+            {% else %}
+                <a href="/stop" class="btn btn-danger" style="min-width: 200px;">停止程序</a>
+            {% endif %}
+        </div>
+    </div>
+</body>
+</html>
